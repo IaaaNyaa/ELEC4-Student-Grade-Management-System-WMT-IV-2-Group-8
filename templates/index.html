@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}GradeTrack | Student Records{% endblock %}
+{% block content %}
+<section class="intro">
+    <p class="eyebrow">ACADEMIC RECORDS</p>
+    <h1>Student Grade Management</h1>
+    <p class="subtitle">Add assessment scores and automatically calculate each student's average.</p>
+</section>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="alert {{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+<section class="panel">
+    <div class="panel-heading">
+        <div>
+            <h2>Add Student</h2>
+            <p>Enter a name and two assessment scores.</p>
+        </div>
+        <span class="tag">Scores: 0–100</span>
+    </div>
+    <form method="POST" action="{{ url_for('index') }}" class="student-form">
+        <label>
+            Student name
+            <input type="text" name="student_name" placeholder="e.g. Juan Dela Cruz" required>
+        </label>
+        <div class="score-fields">
+            <label>
+                Assessment 1
+                <input type="number" name="score1" min="0" max="100" step="any" placeholder="0–100" required>
+            </label>
+            <label>
+                Assessment 2
+                <input type="number" name="score2" min="0" max="100" step="any" placeholder="0–100" required>
+            </label>
+        </div>
+        <button type="submit" class="primary-btn">Add student record</button>
+    </form>
+</section>
+
+<section class="records-section">
+    <div class="records-heading">
+        <div>
+            <h2>Student Records</h2>
+            <p>{{ students|length }} student record(s)</p>
+        </div>
+        {% if students %}
+        <form method="POST" action="{{ url_for('reset_records') }}" onsubmit="return confirm('Clear all student records?');">
+            <button type="submit" class="reset-btn">Clear all</button>
+        </form>
+        {% endif %}
+    </div>
+
+    {% if students %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Student name</th>
+                    <th>Assessment 1</th>
+                    <th>Assessment 2</th>
+                    <th>Average</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for student in students %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td class="student-name">{{ student.name }}</td>
+                    <td>{{ "%.2f"|format(student.score1) }}</td>
+                    <td>{{ "%.2f"|format(student.score2) }}</td>
+                    <td class="average">{{ "%.2f"|format(student.calculate_average()) }}</td>
+                    <td>
+                        <span class="status {{ 'pass' if student.get_status(passing_threshold) == 'Pass' else 'fail' }}">
+                            {{ student.get_status(passing_threshold) }}
+                        </span>
+                    </td>
+                    <td>
+                        <form method="POST" action="{{ url_for('delete_student', student_id=student.student_id) }}">
+                            <button class="delete-btn" type="submit">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">＋</div>
+        <h3>No student records yet</h3>
+        <p>Use the form above to add your first student.</p>
+    </div>
+    {% endif %}
+</section>
+
+<div class="formula-note">
+    <strong>Grading rule:</strong> Average = (Assessment 1 + Assessment 2) ÷ 2.
+    A student passes with an average of <strong>{{ passing_threshold }}</strong> or higher.
+</div>
+{% endblock %}
